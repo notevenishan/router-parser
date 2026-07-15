@@ -13,67 +13,52 @@ def main(
     input: str = typer.Option(..., help="Input CSV file"),
     output: str = typer.Option(..., help="Output JSON file"),
 ):
+    routers = []
+    skipped = 0
+
     try:
-        # Open and read the input CSV file
-        with open(input, newline="") as file:
-            reader = csv.DictReader(file)
+        with open(input, newline="") as csv_file:
+            reader = csv.DictReader(csv_file)
 
-            routers = []
-            skipped = 0
-
-            # Process each router entry from the CSV
-            for row_number, row in enumerate(reader, start=2):
-
-                # Create a Router object (cleaning happens automatically)
+            for line_no, row in enumerate(reader, start=2):
                 router = Router(
-                    hostname=row["hostname"],
-                    ip_address=row["ip_address"],
-                    model=row["model"],
-                    site=row["site"],
+                    row["hostname"],
+                    row["ip_address"],
+                    row["model"],
+                    row["site"],
                 )
 
-                # Skip rows with invalid hostname
-                if router.hostname is None:
-                    warning(f"Row {row_number}: Invalid hostname '{row['hostname']}'")
+                if not router.hostname:
+                    warning(f"Row {line_no}: Invalid hostname")
                     skipped += 1
                     continue
 
-                # Skip rows with invalid IP address
-                if router.ip_address is None:
-                    warning(f"Row {row_number}: Invalid IP '{row['ip_address']}'")
+                if not router.ip_address:
+                    warning(f"Row {line_no}: Invalid IP address")
                     skipped += 1
                     continue
 
-                # Skip rows where the site is missing
-                if router.site is None:
-                    warning(f"Row {row_number}: Missing site")
+                if not router.site:
+                    warning(f"Row {line_no}: Missing site")
                     skipped += 1
                     continue
 
                 routers.append(router)
 
-        print(f"Loaded {len(routers)} valid routers.")
-        print(f"Skipped {skipped} invalid rows.")
+        data = [router.to_config_block() for router in routers]
 
-        # Convert Router objects into dictionaries for JSON export
-        router_data = []
+        with open(output, "w") as json_file:
+            json.dump(data, json_file, indent=4)
 
-        for router in routers:
-            router_data.append(router.to_config_block())
+        print(f"\nLoaded {len(routers)} valid routers")
+        print(f"Skipped {skipped} invalid rows")
+        print(f"Output written to {output}")
 
-        # Write the cleaned router data to a JSON file
-        with open(output, "w") as file:
-            json.dump(router_data, file, indent=4)
-
-        print(f"Saved {len(router_data)} routers to {output}")
-
-    # Handle missing input file
     except FileNotFoundError:
-        error(f"Input file '{input}' not found.")
+        error(f"Could not find '{input}'")
 
-    # Catch any other unexpected errors
-    except Exception as e:
-        error(f"Unexpected error: {e}")
+    except Exception as exc:
+        error(str(exc))
 
 
 if __name__ == "__main__":

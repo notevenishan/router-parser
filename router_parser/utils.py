@@ -1,68 +1,59 @@
 import re
 from colorama import Fore, Style
 
-# Regex pattern to allow only lowercase letters, numbers, and hyphens in hostnames.
-HOSTNAME_PATTERN = re.compile(r'^[a-z0-9-]+$')
+HOSTNAME_PATTERN = re.compile(r"^[a-z0-9-]+$")
 
-
-# Clean and validate the router hostname.
-def clean_hostname(raw: str) -> str | None:
-    stripped = raw.strip()
-
-    if not stripped:
-        return None
-
-    if not HOSTNAME_PATTERN.match(stripped):
-        return None
-
-    return stripped
-
-
-# Regex pattern to validate IPv4 addresses (0–255 for each octet).
 IP_PATTERN = re.compile(
     r"^((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}"
     r"(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$"
 )
 
 
-# Clean and validate the IP address.
-def clean_ip(ip: str) -> str | None:
-    stripped = ip.strip()
+def clean_hostname(hostname):
+    hostname = hostname.strip()
 
-    if not stripped:
+    if hostname == "":
         return None
 
-    if not IP_PATTERN.match(stripped):
+    if not HOSTNAME_PATTERN.fullmatch(hostname):
         return None
 
-    return stripped
+    return hostname
 
 
-# Clean the model name and replace empty values with "N/A".
-def clean_model(model: str) -> str:
-    stripped = model.strip()
+def clean_ip(ip):
+    ip = ip.strip()
 
-    if not stripped:
+    if ip == "":
+        return None
+
+    if not IP_PATTERN.fullmatch(ip):
+        return None
+
+    return ip
+
+
+def clean_model(model):
+    model = model.strip()
+
+    if model == "":
         return "N/A"
 
-    return stripped
+    return model
 
 
-# Clean the site name and convert it to uppercase.
-def clean_site(site: str) -> str | None:
-    stripped = site.strip()
+def clean_site(site):
+    site = site.strip()
 
-    if not stripped:
+    if site == "":
         return None
 
-    return stripped.upper()
+    return site.upper()
 
 
-# Display warning messages in yellow.
-def warning(message: str):
+def warning(message):
     print(Fore.YELLOW + message + Style.RESET_ALL)
 
 
-# Display error messages in red.
-def error(message: str):
+def error(message):
     print(Fore.RED + message + Style.RESET_ALL)
